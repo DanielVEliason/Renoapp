@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>RenoApp</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@600;700&family=DM+Sans:wght@400;500&display=swap');
+:root{
+  --bg:#0f1012;--sf:#191b1f;--sf2:#22252b;--sf3:#2a2e36;
+  --bd:#32373f;--bd2:#3e4550;
+  --ac:#5cc8ff;--ac2:#6ee7a0;--ac3:#ffcf72;--dg:#ff5f57;
+  --vL:#ff7043;--vR:#ab47bc;--vM:#6ee7a0;
+  --tx:#e8eaed;--tx2:#9aa3b0;--tx3:#4e5a6a;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  width:100%;height:100%;overflow:hidden;
+  background:var(--bg);color:var(--tx);
+  font-family:'DM Sans',sans-serif;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+}
+
+/* ── LAYOUT ── */
+#app{display:flex;flex-direction:column;width:100dvw;height:100dvh}
+
+/* ── TOP BAR ── */
+#topbar{
+  height:52px;background:var(--sf);border-bottom:1px solid var(--bd);
+  display:flex;align-items:center;gap:0;padding:0 10px;
+  flex-shrink:0;z-index:100;
+}
+.logo{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;color:var(--ac);margin-right:12px;flex-shrink:0}
+.tsep{width:1px;height:28px;background:var(--bd);margin:0 6px;flex-shrink:0}
+
+/* Tool groups */
+.tgrp{display:flex;align-items:center;gap:3px;flex-shrink:0}
+.tb{
+  min-width:40px;height:40px;padding:0 8px;
+  border-radius:9px;border:1.5px solid transparent;
+  background:transparent;color:var(--tx2);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all .12s;font-size:15px;gap:5px;white-space:nowrap;
+  font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;
+  flex-shrink:0;
+}
+.tb:active,.tb:hover{background:var(--sf2);color:var(--tx)}
+.tb.on{background:var(--sf3);border-color:var(--ac);color:var(--ac)}
+.tb.undo-btn{border-color:var(--bd2)}
+.tb.undo-btn:active{border-color:var(--ac3);color:var(--ac3)}
+.tb.dng:active{background:#2a1515;color:var(--dg);border-color:var(--dg)}
+
+/* Step indicator */
+.step-badge{
+  padding:4px 10px;border-radius:20px;font-size:10px;font-weight:600;
+  font-family:'Syne',sans-serif;letter-spacing:.5px;
+  background:var(--sf3);border:1px solid var(--bd2);color:var(--tx3);
+  flex-shrink:0;white-space:nowrap;
+}
+.step-badge.active{background:rgba(92,200,255,.12);border-color:var(--ac);color:var(--ac)}
+.step-badge.done{background:rgba(110,231,160,.1);border-color:var(--ac2);color:var(--ac2)}
+
+/* Colors */
+.cr{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform .1s,border-color .1s;flex-shrink:0}
+.sw.on{border-color:#fff;transform:scale(1.15)}
+.sw.cc{position:relative;border:2px dashed var(--bd2);display:flex;align-items:center;justify-content:center}
+.sw.cc input{position:absolute;inset:0;opacity:0;cursor:pointer;border-radius:50%;width:100%;height:100%}
+.sw.cc span{font-size:12px;color:var(--tx3);pointer-events:none;z-index:1}
+
+/* Sliders */
+.slw{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.sll{font-size:9px;color:var(--tx3);white-space:nowrap}
+.sl{-webkit-appearance:none;appearance:none;width:60px;height:3px;border-radius:2px;background:var(--bd2);outline:none}
+.sl::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--ac);cursor:pointer}
+.slv{font-size:10px;color:var(--tx2);min-width:20px;font-variant-numeric:tabular-nums}
+
+/* ── CANVAS AREA ── */
+#canvas-area{
+  flex:1;position:relative;overflow:hidden;
+  background:#0a0b0d;
+}
+#canvas-wrap{
+  position:absolute;
+  transform-origin:0 0;
+  /* transform set by JS */
+}
+canvas{position:absolute;top:0;left:0;display:block}
+#pv-c,#ms-c,#pg-c{pointer-events:none}
+
+/* ── ONBOARDING OVERLAY ── */
+#onboard{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:16px;pointer-events:none;z-index:10;
+}
+#onboard.hid{display:none}
+.ob-icon{width:80px;height:80px;border:2px dashed var(--bd2);border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:32px}
+.ob-title{font-family:'Syne',sans-serif;font-size:22px;color:var(--tx2)}
+.ob-sub{font-size:12px;color:var(--tx3);text-align:center;line-height:1.7;max-width:280px}
+.ob-btn{
+  padding:10px 24px;border-radius:10px;border:1.5px solid var(--ac);
+  background:transparent;color:var(--ac);font-size:13px;cursor:pointer;pointer-events:all;
+  transition:all .15s;font-family:'DM Sans',sans-serif;font-weight:500;
+}
+.ob-btn:active{background:var(--ac);color:var(--bg)}
+
+/* ── PERSPECTIVE PANEL (slides up from bottom) ── */
+#persp-panel{
+  position:absolute;bottom:0;left:0;right:0;
+  background:var(--sf);border-top:1px solid var(--bd);
+  padding:14px 16px 20px;z-index:50;
+  transform:translateY(100%);
+  transition:transform .3s cubic-bezier(.4,0,.2,1);
+}
+#persp-panel.open{transform:translateY(0)}
+.pp-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--tx);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.pp-close{background:none;border:none;color:var(--tx3);font-size:20px;cursor:pointer;padding:0 4px}
+.pp-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.pp-btn{
+  padding:8px 4px;border-radius:8px;border:1.5px solid var(--bd2);
+  background:var(--sf2);color:var(--tx2);font-size:10px;font-weight:500;
+  cursor:pointer;text-align:center;line-height:1.4;
+  transition:all .12s;font-family:'DM Sans',sans-serif;
+}
+.pp-btn:active{border-color:var(--ac);color:var(--ac);background:var(--sf3)}
+.pp-btn.done{border-color:var(--ac2);color:var(--ac2)}
+.pp-btn.act{border-color:var(--ac3);color:var(--ac3);background:rgba(255,207,114,.08)}
+.pp-actions{display:flex;gap:8px;margin-top:10px}
+.pp-actions button{
+  flex:1;padding:9px;border-radius:8px;border:1px solid var(--bd2);
+  background:var(--sf2);color:var(--tx2);font-family:'DM Sans',sans-serif;
+  font-size:11px;cursor:pointer;transition:all .12s;
+}
+.pp-actions .pp-build{border-color:var(--ac);color:var(--ac)}
+.pp-actions .pp-build:active{background:var(--ac);color:var(--bg)}
+.pp-density{display:flex;align-items:center;gap:8px;margin-top:8px}
+.pp-density label{font-size:10px;color:var(--tx3)}
+.pp-density input{width:55px;background:var(--sf2);border:1px solid var(--bd);border-radius:6px;color:var(--tx);font-size:11px;padding:4px 7px;outline:none}
+
+/* ── BANNER ── */
+#banner{
+  position:absolute;top:10px;left:50%;transform:translateX(-50%);
+  background:rgba(10,11,13,.92);border:1px solid var(--ac3);
+  border-radius:9px;padding:7px 16px;font-size:11px;color:var(--ac3);
+  pointer-events:none;z-index:60;display:none;white-space:nowrap;
+  font-family:'Syne',sans-serif;font-weight:600;
+}
+
+/* ── MEASURES LIST (floating) ── */
+#meas-list{
+  position:absolute;right:10px;top:62px;
+  background:var(--sf);border:1px solid var(--bd);border-radius:10px;
+  padding:8px;width:160px;z-index:40;display:none;
+  max-height:200px;overflow-y:auto;
+}
+#meas-list.open{display:block}
+.meas-list-title{font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px}
+.mi{display:flex;align-items:center;justify-content:space-between;padding:3px 5px;font-size:10px;border-radius:4px}
+.mi:hover{background:var(--sf2)}
+.mv{font-size:10px;color:var(--ac);font-variant-numeric:tabular-nums}
+.mdel{background:none;border:none;color:var(--tx3);cursor:pointer;font-size:12px}
+
+/* ── TOAST ── */
+#toast{
+  position:absolute;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);
+  background:var(--sf3);border:1px solid var(--bd2);border-radius:8px;
+  padding:8px 14px;font-size:11px;color:var(--tx);
+  transition:transform .25s cubic-bezier(.34,1.56,.64,1);z-index:999;
+  pointer-events:none;white-space:nowrap;
+}
+#toast.show{transform:translateX(-50%) translateY(0)}
+
+/* ── MODAL ── */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:opacity .2s}
+.mo.open{opacity:1;pointer-events:all}
+.mbox{background:var(--sf);border:1px solid var(--bd2);border-radius:14px;padding:20px;width:min(300px,88vw);transform:scale(.95);transition:transform .2s}
+.mo.open .mbox{transform:scale(1)}
+.mbox h3{font-family:'Syne',sans-serif;font-size:15px;margin-bottom:12px}
+.mdr{margin-bottom:9px}
+.mdr label{display:block;font-size:10px;color:var(--tx2);margin-bottom:3px}
+.ri{width:100%;background:var(--sf2);border:1px solid var(--bd);border-radius:6px;color:var(--tx);font-size:12px;padding:6px 9px;outline:none}
+.ri:focus{border-color:var(--ac)}
+.mdb{display:flex;gap:6px;margin-top:14px}
+.mdb button{flex:1;padding:9px;border-radius:7px;border:1px solid var(--bd2);background:var(--sf2);color:var(--tx);font-size:11px;cursor:pointer}
+.mdb .mc{border-color:var(--ac);color:var(--ac)}
+.mdb .mc:active{background:var(--ac);color:var(--bg)}
+
+#fi{display:none}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <span class="logo">RenoApp</span>
+
+  <!-- Step indicators -->
+  <div class="tgrp">
+    <div class="step-badge active" id="step1-badge">1 · FOTO</div>
+    <div class="step-badge" id="step2-badge">2 · PERSPEKTIV</div>
+    <div class="step-badge" id="step3-badge">3 · RITA</div>
+  </div>
+
+  <div class="tsep"></div>
+
+  <!-- Main actions -->
+  <div class="tgrp">
+    <button class="tb" onclick="document.getElementById('fi').click()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+      Foto
+    </button>
+    <button class="tb" id="persp-btn" onclick="togglePerspPanel()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M3 21l5-5m4-4 5-5M3 3l5 5"/></svg>
+      Perspektiv
+    </button>
+  </div>
+
+  <div class="tsep"></div>
+
+  <!-- Draw tools -->
+  <div class="tgrp" id="toolbtns">
+    <button class="tb on" data-tool="pen">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l11 11"/></svg>
+      Penna
+    </button>
+    <button class="tb" data-tool="line">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="21" x2="21" y2="3"/></svg>
+      Linje
+    </button>
+    <button class="tb" data-tool="rect">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+      Rekt
+    </button>
+    <button class="tb" data-tool="circle">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
+      Cirkel
+    </button>
+    <button class="tb" data-tool="measure">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h20M2 12l4-4M2 12l4 4M22 12l-4-4M22 12l-4 4"/></svg>
+      Mått
+    </button>
+    <button class="tb" data-tool="text">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+      Text
+    </button>
+    <button class="tb" data-tool="eraser">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m20 20-7-7M9.5 21H3l4-4 7.5 7.5"/><path d="m4 12 6-6 7 7-6 6"/></svg>
+      Sudd
+    </button>
+  </div>
+
+  <div class="tsep"></div>
+
+  <!-- Colors -->
+  <div class="cr">
+    <div class="sw on" style="background:#5cc8ff" data-color="#5cc8ff"></div>
+    <div class="sw" style="background:#ff5f57" data-color="#ff5f57"></div>
+    <div class="sw" style="background:#6ee7a0" data-color="#6ee7a0"></div>
+    <div class="sw" style="background:#ffcf72" data-color="#ffcf72"></div>
+    <div class="sw" style="background:#ce93d8" data-color="#ce93d8"></div>
+    <div class="sw" style="background:#ffffff" data-color="#ffffff"></div>
+    <div class="sw" style="background:#111" data-color="#111111"></div>
+    <div class="sw cc" id="ccsw"><span>+</span><input type="color" id="cci" value="#ff6600"></div>
+  </div>
+
+  <div class="tsep"></div>
+
+  <!-- Size + Opacity -->
+  <div class="slw">
+    <span class="sll">Strl</span>
+    <input type="range" class="sl" id="szsl" min="1" max="40" value="3">
+    <span class="slv" id="szv">3</span>
+  </div>
+  <div class="slw" style="margin-left:8px">
+    <span class="sll">Opac</span>
+    <input type="range" class="sl" id="opsl" min="10" max="100" value="100">
+    <span class="slv" id="opv">100%</span>
+  </div>
+
+  <div class="tsep"></div>
+
+  <!-- Undo / Redo / Grid / Clear / Export -->
+  <div class="tgrp">
+    <button class="tb undo-btn" onclick="undo()" id="undo-btn" title="Ångra (Cmd+Z)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+      Ångra
+    </button>
+    <button class="tb undo-btn" onclick="redo()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+      Gör om
+    </button>
+    <button class="tb" id="gbtn" onclick="toggleGrid()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18M3 9h18M3 15h18M3 21h18M9 3v18M15 3v18"/></svg>
+      Grid
+    </button>
+    <button class="tb" onclick="addLayer()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3H8a2 2 0 0 0-2 2v2h12V5a2 2 0 0 0-2-2z"/></svg>
+      +Lager
+    </button>
+    <button class="tb dng" onclick="clearLayer()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      Rensa
+    </button>
+    <button class="tb" onclick="exportImg()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="15" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/></svg>
+      Exportera
+    </button>
+  </div>
+
+  <input type="file" id="fi" accept="image/*">
+</div>
+
+<!-- CANVAS AREA -->
+<div id="canvas-area">
+  <div id="canvas-wrap">
+    <canvas id="bg-c"></canvas>
+    <canvas id="pg-c"></canvas>
+    <canvas id="gr-c"></canvas>
+    <canvas id="dr-c"></canvas>
+    <canvas id="pv-c"></canvas>
+    <canvas id="ms-c"></canvas>
+  </div>
+
+  <!-- Onboarding -->
+  <div id="onboard">
+    <div class="ob-icon">🏡</div>
+    <div class="ob-title">RenoApp</div>
+    <div class="ob-sub">Börja med att lägga in ett foto av ditt rum eller hus</div>
+    <button class="ob-btn" onclick="document.getElementById('fi').click()">Välj foto →</button>
+  </div>
+
+  <!-- Instruction banner -->
+  <div id="banner"></div>
+
+  <!-- Measures list -->
+  <div id="meas-list">
+    <div class="meas-list-title">Måttlinjer</div>
+    <div id="ml-inner"><div style="font-size:10px;color:var(--tx3);padding:4px">Inga mått ännu</div></div>
+    <button onclick="clearMeasures()" style="width:100%;margin-top:6px;padding:5px;border-radius:6px;border:1px solid var(--bd2);background:var(--sf2);color:var(--tx2);font-size:10px;cursor:pointer">Rensa alla</button>
+  </div>
+</div>
+
+<!-- PERSPECTIVE PANEL -->
+<div id="persp-panel">
+  <div class="pp-title">
+    Perspektivlinjer
+    <button class="pp-close" onclick="togglePerspPanel()">✕</button>
+  </div>
+
+  <div style="font-size:10px;color:var(--tx3);margin-bottom:10px;line-height:1.6">
+    Rita referenslinjer längs kända kanter i bilden. För ett hörn: 2 vänsterlinjer + 2 högerlinjer + 1 mittlinje.
+  </div>
+
+  <div class="pp-grid">
+    <button class="pp-btn" id="vL1btn" onclick="startRef('vL1')">
+      <div style="color:var(--vL);font-size:14px">↖</div>
+      Vänster tak
+    </button>
+    <button class="pp-btn" id="vL2btn" onclick="startRef('vL2')">
+      <div style="color:var(--vL);font-size:14px">↙</div>
+      Vänster golv
+    </button>
+    <button class="pp-btn" id="vMbtn" onclick="startRef('vM')">
+      <div style="color:var(--vM);font-size:14px">↕</div>
+      Hörn­linje
+    </button>
+    <button class="pp-btn" id="vR1btn" onclick="startRef('vR1')">
+      <div style="color:var(--vR);font-size:14px">↗</div>
+      Höger tak
+    </button>
+    <button class="pp-btn" id="vR2btn" onclick="startRef('vR2')">
+      <div style="color:var(--vR);font-size:14px">↘</div>
+      Höger golv
+    </button>
+  </div>
+
+  <div class="pp-density">
+    <label>Antal gitterlinjer:</label>
+    <input type="number" id="gdens" value="12" min="4" max="40">
+  </div>
+
+  <div class="pp-actions">
+    <button onclick="clearPersp()">Rensa</button>
+    <button class="pp-build" onclick="buildGrid()">⚡ Beräkna gitter</button>
+  </div>
+
+  <div id="vp-info" style="font-size:9px;color:var(--tx3);margin-top:8px;font-family:monospace;line-height:1.7"></div>
+</div>
+
+<!-- Text modal -->
+<div class="mo" id="tmod">
+  <div class="mbox">
+    <h3>Lägg till text</h3>
+    <div class="mdr"><label>Text</label><input type="text" class="ri" id="tinp" placeholder="Din text..."></div>
+    <div class="mdr"><label>Storlek</label><input type="number" class="ri" id="tsz" value="24" min="8" max="200"></div>
+    <div class="mdb"><button onclick="closeText()">Avbryt</button><button class="mc" onclick="placeText()">Placera</button></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════
+// CANVAS INIT
+// ════════════════════════════════════════════
+const CW = 1600, CH = 1200;
+const bgC = document.getElementById('bg-c');
+const pgC = document.getElementById('pg-c');
+const grC = document.getElementById('gr-c');
+const drC = document.getElementById('dr-c');
+const pvC = document.getElementById('pv-c');
+const msC = document.getElementById('ms-c');
+const bgX = bgC.getContext('2d');
+const pgX = pgC.getContext('2d');
+const grX = grC.getContext('2d');
+const drX = drC.getContext('2d');
+const pvX = pvC.getContext('2d');
+const msX = msC.getContext('2d');
+
+function initCanvases() {
+  [bgC,pgC,grC,drC,pvC,msC].forEach(c => { c.width = CW; c.height = CH; });
+  document.getElementById('canvas-wrap').style.width = CW + 'px';
+  document.getElementById('canvas-wrap').style.height = CH + 'px';
+  centerCanvas();
+}
+
+// ════════════════════════════════════════════
+// ZOOM & PAN
+// ════════════════════════════════════════════
+let camX = 0, camY = 0, camZ = 1;
+let pinchDist0 = null, pinchMid0 = null, pinchCam0 = null;
+let panStart = null, panCam0 = null;
+
+function centerCanvas() {
+  const area = document.getElementById('canvas-area');
+  const scale = Math.min((area.clientWidth - 40) / CW, (area.clientHeight - 40) / CH, 1);
+  camZ = scale;
+  camX = (area.clientWidth - CW * scale) / 2;
+  camY = (area.clientHeight - CH * scale) / 2;
+  applyTransform();
+}
+window.addEventListener('resize', centerCanvas);
+
+function applyTransform() {
+  document.getElementById('canvas-wrap').style.transform =
+    `translate(${camX}px, ${camY}px) scale(${camZ})`;
+}
+
+// Convert screen coords to canvas coords
+function screenToCanvas(x, y) {
+  return { x: (x - camX) / camZ, y: (y - camY) / camZ };
+}
+
+// Touch handling for the canvas area
+const area = document.getElementById('canvas-area');
+
+area.addEventListener('touchstart', handleTouchStart, { passive: false });
+area.addEventListener('touchmove', handleTouchMove, { passive: false });
+area.addEventListener('touchend', handleTouchEnd, { passive: false });
+
+function getTouchDist(t1, t2) {
+  const dx = t1.clientX - t2.clientX, dy = t1.clientY - t2.clientY;
+  return Math.sqrt(dx*dx + dy*dy);
+}
+function getTouchMid(t1, t2) {
+  return { x: (t1.clientX + t2.clientX) / 2, y: (t1.clientY + t2.clientY) / 2 };
+}
+
+function handleTouchStart(e) {
+  e.preventDefault();
+  if (e.touches.length === 2) {
+    // Pinch zoom start
+    isDrawing = false;
+    pvX.clearRect(0, 0, CW, CH);
+    pinchDist0 = getTouchDist(e.touches[0], e.touches[1]);
+    pinchMid0 = getTouchMid(e.touches[0], e.touches[1]);
+    pinchCam0 = { x: camX, y: camY, z: camZ };
+    panStart = null;
+  } else if (e.touches.length === 1) {
+    // Could be draw or pan – detect after move
+    const t = e.touches[0];
+    const cp = screenToCanvas(t.clientX, t.clientY);
+    handlePointerDown(cp, e.touches[0]);
+  }
+}
+
+function handleTouchMove(e) {
+  e.preventDefault();
+  if (e.touches.length === 2 && pinchDist0 !== null) {
+    const dist = getTouchDist(e.touches[0], e.touches[1]);
+    const mid = getTouchMid(e.touches[0], e.touches[1]);
+    const scale = (dist / pinchDist0) * pinchCam0.z;
+    const clampedScale = Math.max(0.1, Math.min(5, scale));
+    // Zoom around pinch midpoint
+    const dx = mid.x - pinchMid0.x;
+    const dy = mid.y - pinchMid0.y;
+    camZ = clampedScale;
+    camX = pinchCam0.x + dx + (pinchMid0.x - pinchCam0.x) * (1 - clampedScale / pinchCam0.z);
+    camY = pinchCam0.y + dy + (pinchMid0.y - pinchCam0.y) * (1 - clampedScale / pinchCam0.z);
+    applyTransform();
+  } else if (e.touches.length === 1) {
+    const t = e.touches[0];
+    const cp = screenToCanvas(t.clientX, t.clientY);
+    handlePointerMove(cp, e.touches[0]);
+  }
+}
+
+function handleTouchEnd(e) {
+  e.preventDefault();
+  if (e.touches.length < 2) pinchDist0 = null;
+  if (e.touches.length === 0) handlePointerUp(e.changedTouches[0] ? screenToCanvas(e.changedTouches[0].clientX, e.changedTouches[0].clientY) : {x:lx,y:ly});
+}
+
+// Pointer events for non-touch (desktop)
+drC.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch') return;
+  e.preventDefault();
+  handlePointerDown(screenToCanvas(e.clientX, e.clientY), e);
+});
+drC.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  e.preventDefault();
+  handlePointerMove(screenToCanvas(e.clientX, e.clientY), e);
+});
+drC.addEventListener('pointerup', e => {
+  if (e.pointerType === 'touch') return;
+  e.preventDefault();
+  handlePointerUp(screenToCanvas(e.clientX, e.clientY));
+});
+
+// ════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════
+let tool = 'pen', color = '#5cc8ff', sz = 3, opacity2 = 1;
+let isDrawing = false, sx = 0, sy = 0, lx = 0, ly = 0;
+let gridOn = false, scaleData = { pxPerCm: null }, gridCm = 50;
+let measures = [], textPend = null;
+let isCalib = false, calibSt = null;
+let defLine = null, defSt = null;
+let perspBuilt = false;
+
+// 5 reference lines: vL1 (left-top), vL2 (left-bottom), vM (middle vertical), vR1 (right-top), vR2 (right-bottom)
+let refLines = { vL1: null, vL2: null, vM: null, vR1: null, vR2: null };
+let vpL = null, vpR = null; // vanishing points
+
+// Layers
+let layers = [], activeIdx = 0, undoSt = [], redoSt = [];
+
+// Step tracking
+let step = 1; // 1=photo, 2=perspective, 3=draw
+
+// ════════════════════════════════════════════
+// LAYERS
+// ════════════════════════════════════════════
+function addLayer(name) {
+  const i = layers.length;
+  const oc = document.createElement('canvas'); oc.width = CW; oc.height = CH;
+  layers.push({ name: name || `Lager ${i+1}`, canvas: oc, visible: true });
+  undoSt.push([]); redoSt.push([]);
+  activeIdx = i;
+  renderAll();
+}
+function renderAll() {
+  drX.clearRect(0, 0, CW, CH);
+  layers.forEach(l => { if (l.visible) drX.drawImage(l.canvas, 0, 0); });
+}
+function gCtx() { if (!layers.length) addLayer(); return layers[activeIdx].canvas.getContext('2d'); }
+function saveU() {
+  const d = layers[activeIdx].canvas.toDataURL();
+  undoSt[activeIdx].push(d);
+  if (undoSt[activeIdx].length > 40) undoSt[activeIdx].shift();
+  redoSt[activeIdx] = [];
+  flashUndo();
+}
+function flashUndo() {
+  const btn = document.getElementById('undo-btn');
+  btn.style.borderColor = 'var(--ac)'; btn.style.color = 'var(--ac)';
+  setTimeout(() => { btn.style.borderColor = ''; btn.style.color = ''; }, 300);
+}
+function ldDU(canvas, url, cb) {
+  const img = new Image(); img.onload = () => { const x = canvas.getContext('2d'); x.clearRect(0,0,CW,CH); x.drawImage(img,0,0); if(cb)cb(); }; img.src = url;
+}
+function undo() {
+  if (!undoSt[activeIdx]?.length) { toast('Inget att ångra'); return; }
+  redoSt[activeIdx].push(layers[activeIdx].canvas.toDataURL());
+  ldDU(layers[activeIdx].canvas, undoSt[activeIdx].pop(), () => { renderAll(); toast('↩ Ångrade'); });
+}
+function redo() {
+  if (!redoSt[activeIdx]?.length) return;
+  undoSt[activeIdx].push(layers[activeIdx].canvas.toDataURL());
+  ldDU(layers[activeIdx].canvas, redoSt[activeIdx].pop(), renderAll);
+}
+function clearLayer() {
+  if (!confirm('Rensa detta lager?')) return;
+  saveU(); gCtx().clearRect(0, 0, CW, CH); renderAll(); toast('Lager rensat');
+}
+
+// ════════════════════════════════════════════
+// PERSPECTIVE SYSTEM
+// ════════════════════════════════════════════
+function lineIntersect(a, b) {
+  const d1x = a.x2-a.x1, d1y = a.y2-a.y1, d2x = b.x2-b.x1, d2y = b.y2-b.y1;
+  const den = d1x*d2y - d1y*d2x;
+  if (Math.abs(den) < 0.001) return null;
+  const t = ((b.x1-a.x1)*d2y - (b.y1-a.y1)*d2x) / den;
+  return { x: a.x1 + t*d1x, y: a.y1 + t*d1y };
+}
+function extLine(x1, y1, x2, y2) {
+  const dx = x2-x1, dy = y2-y1;
+  if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return [{x:x1,y:y1},{x:x2,y:y2}];
+  const ts = [];
+  if (Math.abs(dx) > 0.001) { ts.push(-x1/dx); ts.push((CW-x1)/dx); }
+  if (Math.abs(dy) > 0.001) { ts.push(-y1/dy); ts.push((CH-y1)/dy); }
+  ts.sort((a,b)=>a-b);
+  const pts = ts.map(t=>({x:x1+t*dx, y:y1+t*dy})).filter(p=>p.x>=-800&&p.x<=CW+800&&p.y>=-800&&p.y<=CH+800);
+  return pts.length >= 2 ? [pts[0], pts[pts.length-1]] : [{x:x1,y:y1},{x:x2,y:y2}];
+}
+
+const REF_LABELS = {
+  vL1: '✅ Vänster tak',
+  vL2: '✅ Vänster golv',
+  vM:  '✅ Hörnlinje',
+  vR1: '✅ Höger tak',
+  vR2: '✅ Höger golv',
+};
+const REF_COLORS = {
+  vL1: 'rgba(255,112,67,0.7)', vL2: 'rgba(255,112,67,0.7)',
+  vM:  'rgba(110,231,160,0.7)',
+  vR1: 'rgba(171,71,188,0.7)', vR2: 'rgba(171,71,188,0.7)',
+};
+const REF_START_LABELS = {
+  vL1: 'Rita längs taklinjen till VÄNSTER om hörnet',
+  vL2: 'Rita längs golvlinjen till VÄNSTER om hörnet',
+  vM:  'Rita längs HÖRN-linjen (vertikal mitt i bilden)',
+  vR1: 'Rita längs taklinjen till HÖGER om hörnet',
+  vR2: 'Rita längs golvlinjen till HÖGER om hörnet',
+};
+
+function startRef(which) {
+  closePerspPanel();
+  defLine = which; defSt = null;
+  const b = document.getElementById('banner');
+  b.textContent = REF_START_LABELS[which]; b.style.display = 'block';
+  toast('Rita referenslinjen på bilden');
+}
+
+function finishRef(x2, y2) {
+  if (!defSt) return;
+  refLines[defLine] = { x1: defSt.x, y1: defSt.y, x2, y2 };
+  document.getElementById(defLine+'btn').textContent = REF_LABELS[defLine];
+  document.getElementById(defLine+'btn').classList.add('done');
+  document.getElementById('banner').style.display = 'none';
+  defLine = null; defSt = null;
+  drawRefLines();
+  toast('Referenslinje sparad!');
+  setStep(2);
+}
+
+function drawRefLines() {
+  pgX.clearRect(0, 0, CW, CH);
+  Object.entries(refLines).forEach(([k, l]) => {
+    if (!l) return;
+    const c = REF_COLORS[k];
+    const pts = extLine(l.x1, l.y1, l.x2, l.y2);
+    pgX.save();
+    pgX.strokeStyle = c; pgX.lineWidth = 1.5; pgX.setLineDash([6, 4]);
+    pgX.beginPath(); pgX.moveTo(pts[0].x, pts[0].y); pgX.lineTo(pts[1].x, pts[1].y); pgX.stroke();
+    pgX.setLineDash([]);
+    pgX.fillStyle = c;
+    [[l.x1,l.y1],[l.x2,l.y2]].forEach(([x,y]) => { pgX.beginPath(); pgX.arc(x,y,5,0,Math.PI*2); pgX.fill(); });
+    pgX.restore();
+  });
+  if (perspBuilt) buildGrid(false);
+}
+
+function buildGrid(notify = true) {
+  const { vL1, vL2, vR1, vR2, vM } = refLines;
+  let ok = false;
+  let info = '';
+
+  // Left VP: intersection of vL1 and vL2
+  if (vL1 && vL2) {
+    vpL = lineIntersect(vL1, vL2);
+    if (vpL) { info += `VP-Vänster: ${Math.round(vpL.x)}, ${Math.round(vpL.y)}\n`; ok = true; }
+  }
+  // Right VP: intersection of vR1 and vR2
+  if (vR1 && vR2) {
+    vpR = lineIntersect(vR1, vR2);
+    if (vpR) { info += `VP-Höger: ${Math.round(vpR.x)}, ${Math.round(vpR.y)}`; ok = true; }
+  }
+
+  if (!ok) { if (notify) toast('Rita minst 2 parallella linjer'); return; }
+
+  document.getElementById('vp-info').textContent = info;
+  perspBuilt = true;
+  const dens = parseInt(document.getElementById('gdens').value) || 12;
+
+  pgX.clearRect(0, 0, CW, CH);
+  drawRefLines();
+
+  pgX.save();
+
+  // Left family: lines from vpL through interpolated points between vL1 and vL2
+  if (vpL && vL1 && vL2) {
+    drawVPFamily(pgX, vpL, vL1, vL2, dens, 'rgba(255,112,67,0.18)');
+  }
+  // Right family: lines from vpR through interpolated points between vR1 and vR2
+  if (vpR && vR1 && vR2) {
+    drawVPFamily(pgX, vpR, vR1, vR2, dens, 'rgba(171,71,188,0.18)');
+  }
+  // Middle vertical line extended
+  if (vM) {
+    const pts = extLine(vM.x1, vM.y1, vM.x2, vM.y2);
+    pgX.strokeStyle = 'rgba(110,231,160,0.35)'; pgX.lineWidth = 1.5; pgX.setLineDash([]);
+    pgX.beginPath(); pgX.moveTo(pts[0].x, pts[0].y); pgX.lineTo(pts[1].x, pts[1].y); pgX.stroke();
+
+    // Draw vertical grid lines parallel to vM on both sides
+    if (vpL && vL1 && vL2) drawCrossFamily(pgX, vM, vpL, vL1, vL2, dens, 'rgba(255,112,67,0.1)');
+    if (vpR && vR1 && vR2) drawCrossFamily(pgX, vM, vpR, vR1, vR2, dens, 'rgba(171,71,188,0.1)');
+  }
+
+  pgX.restore();
+  if (notify) toast('✅ Perspektivgitter klart!');
+  setStep(3);
+}
+
+// Fan of lines from vp through interpolated points between two ref lines
+function drawVPFamily(ctx, vp, lA, lB, n, col) {
+  const pA = extLine(lA.x1, lA.y1, lA.x2, lA.y2);
+  const pB = extLine(lB.x1, lB.y1, lB.x2, lB.y2);
+  ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([]);
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const mx = (pA[0].x + (pA[1].x-pA[0].x)*t + pB[0].x + (pB[1].x-pB[0].x)*t) / 2;
+    const my = (pA[0].y + (pA[1].y-pA[0].y)*t + pB[0].y + (pB[1].y-pB[0].y)*t) / 2;
+    const pts = extLine(vp.x, vp.y, mx, my);
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[1].x, pts[1].y); ctx.stroke();
+  }
+}
+
+// Vertical grid: lines parallel to vM, spaced by fan from vp
+function drawCrossFamily(ctx, vM, vp, lA, lB, n, col) {
+  const pA = extLine(lA.x1, lA.y1, lA.x2, lA.y2);
+  const pB = extLine(lB.x1, lB.y1, lB.x2, lB.y2);
+  const dx = vM.x2 - vM.x1, dy = vM.y2 - vM.y1;
+  ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([]);
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    // Find a point on the fan
+    const fx = (pA[0].x + (pA[1].x-pA[0].x)*t + pB[0].x + (pB[1].x-pB[0].x)*t) / 2;
+    const fy = (pA[0].y + (pA[1].y-pA[0].y)*t + pB[0].y + (pB[1].y-pB[0].y)*t) / 2;
+    // Draw vertical line through that point, parallel to vM direction
+    const pts = extLine(fx, fy, fx+dx, fy+dy);
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[1].x, pts[1].y); ctx.stroke();
+  }
+}
+
+function clearPersp() {
+  refLines = { vL1:null, vL2:null, vM:null, vR1:null, vR2:null };
+  vpL = null; vpR = null; perspBuilt = false;
+  pgX.clearRect(0, 0, CW, CH);
+  document.getElementById('vp-info').textContent = '';
+  ['vL1','vL2','vM','vR1','vR2'].forEach(k => {
+    const b = document.getElementById(k+'btn');
+    const lbs = { vL1:'↖ Vänster tak', vL2:'↙ Vänster golv', vM:'↕ Hörnlinje', vR1:'↗ Höger tak', vR2:'↘ Höger golv' };
+    b.innerHTML = `<div style="font-size:14px">${lbs[k].split(' ')[0]}</div>${lbs[k].slice(2)}`;
+    b.classList.remove('done','act');
+  });
+  toast('Perspektiv rensat');
+}
+
+// ════════════════════════════════════════════
+// FLAT GRID
+// ════════════════════════════════════════════
+function toggleGrid() {
+  gridOn = !gridOn;
+  document.getElementById('gbtn').classList.toggle('on', gridOn);
+  drawFlatGrid();
+}
+function drawFlatGrid() {
+  grX.clearRect(0, 0, CW, CH);
+  if (!gridOn) return;
+  const step = 80;
+  grX.save(); grX.strokeStyle = 'rgba(92,200,255,0.06)'; grX.lineWidth = 1;
+  for (let x = 0; x <= CW; x += step) { grX.beginPath(); grX.moveTo(x,0); grX.lineTo(x,CH); grX.stroke(); }
+  for (let y = 0; y <= CH; y += step) { grX.beginPath(); grX.moveTo(0,y); grX.lineTo(CW,y); grX.stroke(); }
+  grX.restore();
+}
+
+// ════════════════════════════════════════════
+// DRAWING
+// ════════════════════════════════════════════
+function pressure(e) { return (e && e.pointerType === 'pen' && e.pressure > 0) ? e.pressure : 1; }
+
+function handlePointerDown(p, e) {
+  if (!layers.length) addLayer();
+  if (defLine) { defSt = p; return; }
+  if (tool === 'text') { textPend = p; openText(); return; }
+  isDrawing = true; sx = p.x; sy = p.y; lx = p.x; ly = p.y;
+  if (tool === 'pen' || tool === 'eraser') {
+    saveU();
+    const ctx = gCtx(); ctx.save();
+    ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
+    if (tool === 'pen') ctx.globalAlpha = opacity2;
+    ctx.strokeStyle = color; ctx.lineWidth = sz * pressure(e); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.restore();
+  }
+}
+
+function handlePointerMove(p, e) {
+  if (defLine && defSt) {
+    pvX.clearRect(0,0,CW,CH);
+    const c = REF_COLORS[defLine] || 'rgba(255,207,114,0.8)';
+    pvX.save(); pvX.strokeStyle=c; pvX.lineWidth=2; pvX.setLineDash([6,4]);
+    pvX.beginPath(); pvX.moveTo(defSt.x,defSt.y); pvX.lineTo(p.x,p.y); pvX.stroke();
+    pvX.setLineDash([]); pvX.fillStyle=c; pvX.beginPath(); pvX.arc(defSt.x,defSt.y,5,0,Math.PI*2); pvX.fill();
+    pvX.restore(); return;
+  }
+  if (!isDrawing) return;
+  if (tool === 'pen' || tool === 'eraser') {
+    const ctx = gCtx(); ctx.save();
+    ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
+    if (tool === 'pen') ctx.globalAlpha = opacity2;
+    ctx.strokeStyle = color; ctx.lineWidth = sz * pressure(e); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.restore();
+    lx = p.x; ly = p.y; renderAll();
+  } else {
+    pvX.clearRect(0,0,CW,CH);
+    pvX.save(); pvX.globalAlpha = opacity2; pvX.strokeStyle = color; pvX.lineWidth = sz; pvX.lineCap = 'round';
+    if (tool === 'line') { pvX.beginPath(); pvX.moveTo(sx,sy); pvX.lineTo(p.x,p.y); pvX.stroke(); dLbl(pvX,sx,sy,p.x,p.y,color); }
+    else if (tool === 'rect') { pvX.strokeRect(sx,sy,p.x-sx,p.y-sy); dLbl(pvX,sx,sy,p.x,sy,color); dLbl(pvX,p.x,sy,p.x,p.y,color); }
+    else if (tool === 'circle') { const rx=Math.abs(p.x-sx)/2,ry=Math.abs(p.y-sy)/2; pvX.beginPath(); pvX.ellipse((sx+p.x)/2,(sy+p.y)/2,rx,ry,0,0,Math.PI*2); pvX.stroke(); }
+    else if (tool === 'measure') mLine(pvX,sx,sy,p.x,p.y,'#ffcf72');
+    pvX.restore();
+  }
+}
+
+function handlePointerUp(p) {
+  if (defLine && defSt) { finishRef(p.x, p.y); pvX.clearRect(0,0,CW,CH); return; }
+  if (!isDrawing) return;
+  isDrawing = false; pvX.clearRect(0,0,CW,CH);
+  const ctx = gCtx();
+  if (tool === 'line') {
+    saveU(); ctx.save(); ctx.globalAlpha=opacity2; ctx.strokeStyle=color; ctx.lineWidth=sz; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(p.x,p.y); ctx.stroke(); dLbl(ctx,sx,sy,p.x,p.y,color); ctx.restore(); renderAll();
+  } else if (tool === 'rect') {
+    saveU(); ctx.save(); ctx.globalAlpha=opacity2; ctx.strokeStyle=color; ctx.lineWidth=sz;
+    ctx.strokeRect(sx,sy,p.x-sx,p.y-sy); dLbl(ctx,sx,sy,p.x,sy,color); dLbl(ctx,p.x,sy,p.x,p.y,color); ctx.restore(); renderAll();
+  } else if (tool === 'circle') {
+    saveU(); ctx.save(); ctx.globalAlpha=opacity2; ctx.strokeStyle=color; ctx.lineWidth=sz;
+    const rx=Math.abs(p.x-sx)/2,ry=Math.abs(p.y-sy)/2;
+    ctx.beginPath(); ctx.ellipse((sx+p.x)/2,(sy+p.y)/2,rx,ry,0,0,Math.PI*2); ctx.stroke(); ctx.restore(); renderAll();
+  } else if (tool === 'measure') {
+    const dx=p.x-sx,dy=p.y-sy,len=Math.sqrt(dx*dx+dy*dy);
+    measures.push({x1:sx,y1:sy,x2:p.x,y2:p.y,px:len});
+    renderMeas(); updML();
+  }
+}
+
+// ════════════════════════════════════════════
+// MEASURE
+// ════════════════════════════════════════════
+function fmtL(px) { return `${Math.round(px)}px`; }
+function dLbl(ctx,x1,y1,x2,y2,col) {
+  const dx=x2-x1,dy=y2-y1,len=Math.sqrt(dx*dx+dy*dy); if(len<10)return;
+  const lbl=fmtL(len),mx=(x1+x2)/2,my=(y1+y2)/2;
+  ctx.save(); ctx.font='bold 13px sans-serif';
+  const tw=ctx.measureText(lbl).width;
+  ctx.fillStyle='rgba(10,12,14,0.75)'; ctx.fillRect(mx-tw/2-5,my-15,tw+10,20);
+  ctx.fillStyle=col||'#fff'; ctx.fillText(lbl,mx-tw/2,my); ctx.restore();
+}
+function mLine(ctx,x1,y1,x2,y2,col) {
+  const dx=x2-x1,dy=y2-y1,len=Math.sqrt(dx*dx+dy*dy); if(len<4)return;
+  const nx=dy/len,ny=-dx/len,tk=10,aw=10,ang=Math.atan2(dy,dx);
+  ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  [[x1,y1],[x2,y2]].forEach(([px,py])=>{ ctx.beginPath(); ctx.moveTo(px+nx*tk,py+ny*tk); ctx.lineTo(px-nx*tk,py-ny*tk); ctx.stroke(); });
+  [[x1,y1,1],[x2,y2,-1]].forEach(([px,py,d])=>{
+    ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px+d*aw*Math.cos(ang+0.4),py+d*aw*Math.sin(ang+0.4));
+    ctx.moveTo(px,py); ctx.lineTo(px+d*aw*Math.cos(ang-0.4),py+d*aw*Math.sin(ang-0.4)); ctx.stroke();
+  });
+  dLbl(ctx,x1,y1,x2,y2,col); ctx.restore();
+}
+function renderMeas() { msX.clearRect(0,0,CW,CH); measures.forEach(m=>mLine(msX,m.x1,m.y1,m.x2,m.y2,'#ffcf72')); }
+function updML() {
+  const el=document.getElementById('ml-inner');
+  if(!measures.length){el.innerHTML='<div style="font-size:10px;color:var(--tx3);padding:4px">Inga mått ännu</div>';return;}
+  el.innerHTML='';
+  measures.forEach((m,i)=>{
+    const d=document.createElement('div'); d.className='mi';
+    d.innerHTML=`<span>Mått ${i+1}</span><span class="mv">${fmtL(m.px)}</span><button class="mdel" onclick="delM(${i})">×</button>`;
+    el.appendChild(d);
+  });
+  document.getElementById('meas-list').classList.add('open');
+}
+function delM(i){measures.splice(i,1);renderMeas();updML();}
+function clearMeasures(){measures=[];renderMeas();updML();document.getElementById('meas-list').classList.remove('open');}
+
+// ════════════════════════════════════════════
+// TEXT
+// ════════════════════════════════════════════
+function openText(){document.getElementById('tmod').classList.add('open');setTimeout(()=>document.getElementById('tinp').focus(),100);}
+function closeText(){document.getElementById('tmod').classList.remove('open');textPend=null;}
+function placeText(){
+  const txt=document.getElementById('tinp').value.trim();
+  const fsz=parseInt(document.getElementById('tsz').value)||24;
+  if(!txt||!textPend){closeText();return;}
+  saveU(); const ctx=gCtx(); ctx.save(); ctx.globalAlpha=opacity2; ctx.fillStyle=color;
+  ctx.font=`${fsz}px sans-serif`; ctx.fillText(txt,textPend.x,textPend.y);
+  ctx.restore(); renderAll(); document.getElementById('tinp').value=''; closeText(); textPend=null;
+}
+
+// ════════════════════════════════════════════
+// BACKGROUND
+// ════════════════════════════════════════════
+document.getElementById('fi').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      bgX.clearRect(0,0,CW,CH);
+      const ratio = Math.min(CW/img.width, CH/img.height);
+      const dw = img.width*ratio, dh = img.height*ratio;
+      bgX.drawImage(img, (CW-dw)/2, (CH-dh)/2, dw, dh);
+      document.getElementById('onboard').classList.add('hid');
+      setStep(2);
+      toast('Foto inlagt! Sätt nu perspektivlinjerna →');
+    };
+    img.src = ev.target.result;
+  };
+  r.readAsDataURL(f); e.target.value = '';
+});
+
+// ════════════════════════════════════════════
+// TOOLS UI
+// ════════════════════════════════════════════
+document.getElementById('toolbtns').addEventListener('click', e => {
+  const b = e.target.closest('[data-tool]'); if (!b) return;
+  document.querySelectorAll('#toolbtns .tb').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); tool = b.dataset.tool;
+  setStep(3);
+});
+document.querySelectorAll('.sw:not(.cc)').forEach(s => {
+  s.addEventListener('click', () => { document.querySelectorAll('.sw').forEach(x=>x.classList.remove('on')); s.classList.add('on'); color = s.dataset.color; });
+});
+document.getElementById('cci').addEventListener('input', e => {
+  color = e.target.value; document.getElementById('ccsw').style.background = color;
+  document.querySelectorAll('.sw').forEach(x=>x.classList.remove('on')); document.getElementById('ccsw').classList.add('on');
+});
+document.getElementById('szsl').addEventListener('input', e => { sz=parseInt(e.target.value); document.getElementById('szv').textContent=sz; });
+document.getElementById('opsl').addEventListener('input', e => { opacity2=parseInt(e.target.value)/100; document.getElementById('opv').textContent=parseInt(e.target.value)+'%'; });
+
+// ════════════════════════════════════════════
+// PERSPECTIVE PANEL
+// ════════════════════════════════════════════
+let perspPanelOpen = false;
+function togglePerspPanel() { perspPanelOpen = !perspPanelOpen; document.getElementById('persp-panel').classList.toggle('open', perspPanelOpen); document.getElementById('persp-btn').classList.toggle('on', perspPanelOpen); }
+function closePerspPanel() { perspPanelOpen = false; document.getElementById('persp-panel').classList.remove('open'); document.getElementById('persp-btn').classList.remove('on'); }
+
+// ════════════════════════════════════════════
+// STEP INDICATOR
+// ════════════════════════════════════════════
+function setStep(s) {
+  step = Math.max(step, s);
+  document.getElementById('step1-badge').className = 'step-badge' + (step >= 1 ? (step > 1 ? ' done' : ' active') : '');
+  document.getElementById('step2-badge').className = 'step-badge' + (step >= 2 ? (step > 2 ? ' done' : ' active') : '');
+  document.getElementById('step3-badge').className = 'step-badge' + (step >= 3 ? ' active' : '');
+}
+
+// ════════════════════════════════════════════
+// EXPORT
+// ════════════════════════════════════════════
+function exportImg() {
+  const ec = document.createElement('canvas'); ec.width=CW; ec.height=CH;
+  const ex = ec.getContext('2d');
+  ex.drawImage(bgC,0,0); ex.drawImage(pgC,0,0);
+  layers.forEach(l => { if(l.visible) ex.drawImage(l.canvas,0,0); });
+  ex.drawImage(msC,0,0);
+  const a = document.createElement('a'); a.download='renoapp.png'; a.href=ec.toDataURL('image/png'); a.click();
+  toast('📷 Bild exporterad!');
+}
+
+// ════════════════════════════════════════════
+// KEYBOARD (desktop)
+// ════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.contentEditable === 'true') return;
+  if ((e.metaKey||e.ctrlKey) && e.key === 'z') { e.shiftKey ? redo() : undo(); return; }
+  if (e.key === 'g') { toggleGrid(); return; }
+  const map = {p:'pen',l:'line',r:'rect',c:'circle',m:'measure',t:'text',e:'eraser'};
+  if (map[e.key]) document.querySelector(`[data-tool="${map[e.key]}"]`)?.click();
+});
+
+// ════════════════════════════════════════════
+// TOAST
+// ════════════════════════════════════════════
+function toast(msg, dur=2600) {
+  const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('show'),dur);
+}
+
+// ════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════
+initCanvases();
+addLayer('Lager 1');
+</script>
+</body>
+</html>
