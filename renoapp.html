@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>RenovSkiss</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700&family=Syne+Mono&family=DM+Sans:wght@300;400;500&display=swap');
+:root{
+  --bg:#141618;--surface:#1c1f23;--surface2:#252930;--surface3:#2e333a;
+  --border:#343b44;--border2:#424b56;
+  --accent:#5cc8ff;--accent2:#6ee7a0;--accent3:#ffcf72;--danger:#ff5f57;
+  --vp1:#ff7043;--vp2:#ab47bc;
+  --text:#e9ecf0;--text2:#8d9aaa;--text3:#4e5a67;
+  --tb:56px;--sb:220px;--rp:210px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{display:flex;flex-direction:column;height:100dvh}
+#toolbar{height:var(--tb);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:2px;padding:0 10px;flex-shrink:0;z-index:200;overflow-x:auto;overflow-y:hidden}
+#toolbar::-webkit-scrollbar{display:none}
+.logo{font-family:'Syne',sans-serif;font-weight:700;font-size:18px;color:var(--accent);letter-spacing:-0.5px;margin-right:10px;white-space:nowrap;flex-shrink:0}
+.logo em{color:var(--text);font-style:normal;font-weight:400}
+.sep{width:1px;height:30px;background:var(--border);margin:0 6px;flex-shrink:0}
+.tg{display:flex;align-items:center;gap:2px;flex-shrink:0}
+.tb{width:40px;height:40px;border-radius:8px;border:1.5px solid transparent;background:transparent;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s;font-size:16px;flex-shrink:0;position:relative}
+.tb:hover{background:var(--surface2);color:var(--text)}
+.tb.on{background:var(--surface3);border-color:var(--accent);color:var(--accent)}
+.tb.wide{width:auto;padding:0 11px;font-size:12px;font-weight:500;gap:5px;white-space:nowrap}
+.tb.dng:hover{background:#2e1a1a;color:var(--danger);border-color:var(--danger)}
+.cr{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.sw{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform .1s,border-color .1s;flex-shrink:0}
+.sw:hover{transform:scale(1.2)}
+.sw.on{border-color:var(--text);transform:scale(1.1)}
+.sw.cc{position:relative;border:2px dashed var(--border2)}
+.sw.cc input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border-radius:50%}
+.sw.cc span{font-size:13px;color:var(--text3);position:relative;z-index:1;pointer-events:none}
+.slw{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.sll{font-size:10px;color:var(--text3);white-space:nowrap}
+.sl{-webkit-appearance:none;appearance:none;width:68px;height:3px;border-radius:2px;background:var(--border2);outline:none}
+.sl::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer}
+.slv{font-family:'Syne Mono',monospace;font-size:11px;color:var(--text2);min-width:22px}
+#fi,#li{display:none}
+#main{display:flex;flex:1;overflow:hidden}
+#sidebar{width:var(--sb);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;z-index:100}
+.pt{font-family:'Syne',sans-serif;font-weight:600;font-size:10px;letter-spacing:1px;color:var(--text3);text-transform:uppercase;padding:9px 12px 7px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.pt .ab{background:var(--surface2);border:1px solid var(--border);color:var(--text2);border-radius:6px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;transition:all .12s}
+.pt .ab:hover{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+#ll{flex:1;overflow-y:auto;padding:4px 0}
+#ll::-webkit-scrollbar{width:3px}
+#ll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.li{display:flex;align-items:center;gap:7px;padding:6px 9px;cursor:pointer;transition:background .1s;border-left:2px solid transparent}
+.li:hover{background:var(--surface2)}
+.li.on{background:var(--surface2);border-left-color:var(--accent)}
+.lthumb{width:30px;height:22px;border-radius:3px;background:var(--surface3);border:1px solid var(--border);overflow:hidden;flex-shrink:0}
+.lthumb canvas{width:100%;height:100%}
+.lname{flex:1;font-size:12px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none}
+.la{display:flex;gap:1px}
+.lb{width:22px;height:22px;border-radius:5px;background:transparent;border:none;color:var(--text3);cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;transition:all .1s}
+.lb:hover{background:var(--surface3);color:var(--text)}
+.lb.vison{color:var(--accent)}
+#ca{flex:1;position:relative;overflow:hidden;background:repeating-conic-gradient(#181a1c 0% 25%,#161819 0% 50%) 0 0/18px 18px}
+#cw{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 16px 70px rgba(0,0,0,.75)}
+#bg-c,#persp-c,#grid-c,#draw-c,#prev-c,#meas-c{position:absolute;top:0;left:0;display:block}
+#prev-c,#meas-c,#persp-c{pointer-events:none}
+#ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none}
+#ph.hid{display:none}
+.phi{width:80px;height:80px;border:2px dashed var(--border2);border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--border2)}
+.pht{font-family:'Syne',sans-serif;font-size:20px;color:var(--text2)}
+.phs{font-size:12px;color:var(--text3);text-align:center;max-width:260px;line-height:1.6}
+.phb{padding:9px 22px;border-radius:9px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font-size:13px;cursor:pointer;transition:all .15s;pointer-events:all}
+.phb:hover{background:var(--accent);color:var(--bg)}
+#rp{width:var(--rp);background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+#rp::-webkit-scrollbar{width:3px}
+#rp::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.rs{padding:12px;border-bottom:1px solid var(--border)}
+.rl{font-size:10px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.ri{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;padding:6px 9px;outline:none;transition:border-color .12s}
+.ri:focus{border-color:var(--accent)}
+.rrow{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+.rrow label{font-size:11px;color:var(--text2);flex:1}
+.rsm{width:65px}
+.rb{width:100%;padding:7px 0;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;color:var(--text2);font-family:'DM Sans',sans-serif;font-size:11px;cursor:pointer;transition:all .12s;margin-top:3px}
+.rb:hover{border-color:var(--accent);color:var(--accent);background:var(--surface3)}
+.rb.pri{border-color:var(--accent);color:var(--accent)}
+.rb.pri:hover{background:var(--accent);color:var(--bg)}
+.rb.act{background:var(--surface2);border-color:var(--accent3);color:var(--accent3)}
+.vp-badge{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);margin-top:4px}
+.vp-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.vp-info{color:var(--text2);font-family:'Syne Mono',monospace;font-size:10px}
+.ml{display:flex;flex-direction:column;gap:3px;max-height:160px;overflow-y:auto}
+.mi{display:flex;align-items:center;justify-content:space-between;background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:4px 8px;font-size:11px}
+.mv{font-family:'Syne Mono',monospace;color:var(--accent);font-size:11px}
+.md2{background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;padding:0 2px}
+.md2:hover{color:var(--danger)}
+#cpos{font-family:'Syne Mono',monospace;font-size:10px;color:var(--text2);line-height:1.7;white-space:pre}
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:1000;opacity:0;pointer-events:none;transition:opacity .2s}
+.mo.open{opacity:1;pointer-events:all}
+.mbox{background:var(--surface);border:1px solid var(--border2);border-radius:14px;padding:22px;width:300px;transform:scale(.95);transition:transform .2s}
+.mo.open .mbox{transform:scale(1)}
+.mbox h3{font-family:'Syne',sans-serif;font-size:16px;margin-bottom:14px}
+.mdr{margin-bottom:10px}
+.mdr label{display:block;font-size:11px;color:var(--text2);margin-bottom:4px}
+.mdb{display:flex;gap:7px;margin-top:16px}
+.mdb button{flex:1;padding:9px;border-radius:7px;border:1px solid var(--border2);background:var(--surface2);color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;transition:all .12s}
+.mdb .mc{border-color:var(--accent);color:var(--accent)}
+.mdb .mc:hover{background:var(--accent);color:var(--bg)}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(70px);background:var(--surface3);border:1px solid var(--border2);border-radius:9px;padding:9px 16px;font-size:12px;color:var(--text);transition:transform .25s cubic-bezier(.34,1.56,.64,1);z-index:9999;pointer-events:none;white-space:nowrap}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#pbanner{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(16,18,20,.9);border:1px solid var(--accent3);border-radius:10px;padding:8px 16px;font-size:12px;color:var(--accent3);pointer-events:none;z-index:50;display:none;text-align:center;white-space:nowrap;font-family:'Syne',sans-serif}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="toolbar">
+  <span class="logo">Renov<em>Skiss</em></span>
+  <div class="sep"></div>
+  <div class="tg">
+    <button class="tb wide" onclick="document.getElementById('fi').click()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Bakgrund
+    </button>
+    <button class="tb wide" onclick="saveProject()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Spara
+    </button>
+    <button class="tb wide" onclick="document.getElementById('li').click()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Ladda
+    </button>
+    <button class="tb wide" onclick="exportImg()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="15" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/></svg>Exportera
+    </button>
+  </div>
+  <div class="sep"></div>
+  <div class="tg" id="toolbtns">
+    <button class="tb on" data-tool="pen" title="Penna">✏️</button>
+    <button class="tb" data-tool="line" title="Linje (L)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="21" x2="21" y2="3"/></svg></button>
+    <button class="tb" data-tool="rect" title="Rektangel (R)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></button>
+    <button class="tb" data-tool="circle" title="Cirkel (C)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg></button>
+    <button class="tb" data-tool="measure" title="Måttlinje (M)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h20M2 12l4-4M2 12l4 4M22 12l-4-4M22 12l-4 4"/></svg></button>
+    <button class="tb" data-tool="text" title="Text (T)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg></button>
+    <button class="tb" data-tool="eraser" title="Suddgummi (E)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m20 20-7-7M9.5 21H3l4-4 7.5 7.5"/><path d="m4 12 6-6 7 7-6 6"/></svg></button>
+  </div>
+  <div class="sep"></div>
+  <div class="cr">
+    <div class="sw on" style="background:#5cc8ff" data-color="#5cc8ff"></div>
+    <div class="sw" style="background:#ff5f57" data-color="#ff5f57"></div>
+    <div class="sw" style="background:#6ee7a0" data-color="#6ee7a0"></div>
+    <div class="sw" style="background:#ffcf72" data-color="#ffcf72"></div>
+    <div class="sw" style="background:#ce93d8" data-color="#ce93d8"></div>
+    <div class="sw" style="background:#ffffff" data-color="#ffffff"></div>
+    <div class="sw" style="background:#111111" data-color="#111111"></div>
+    <div class="sw cc" id="ccsw"><span>+</span><input type="color" id="cci" value="#ff6600"></div>
+  </div>
+  <div class="sep"></div>
+  <div class="slw"><span class="sll">Tjocklek</span><input type="range" class="sl" id="szsl" min="1" max="40" value="3"><span class="slv" id="szv">3</span></div>
+  <div class="sep"></div>
+  <div class="slw"><span class="sll">Opacitet</span><input type="range" class="sl" id="opsl" min="10" max="100" value="100"><span class="slv" id="opv">100%</span></div>
+  <div class="sep"></div>
+  <div class="tg">
+    <button class="tb" onclick="undo()" title="Ångra"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
+    <button class="tb" onclick="redo()" title="Gör om"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg></button>
+    <button class="tb" id="gbtn" onclick="toggleGrid()" title="Platt rutnät (G)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18M3 9h18M3 15h18M3 21h18M9 3v18M15 3v18"/></svg></button>
+    <button class="tb dng" onclick="clearLayer()" title="Rensa lager"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>
+  </div>
+  <input type="file" id="fi" accept="image/*">
+  <input type="file" id="li" accept=".rskiss">
+</div>
+
+<div id="main">
+  <div id="sidebar">
+    <div class="pt">Lager<button class="ab" onclick="addLayer()">+</button></div>
+    <div id="ll"></div>
+  </div>
+
+  <div id="ca">
+    <div id="cw">
+      <canvas id="bg-c"></canvas>
+      <canvas id="persp-c"></canvas>
+      <canvas id="grid-c"></canvas>
+      <canvas id="draw-c"></canvas>
+      <canvas id="prev-c"></canvas>
+      <canvas id="meas-c"></canvas>
+    </div>
+    <div id="ph">
+      <div class="phi">🏡</div>
+      <div class="pht">RenovSkiss</div>
+      <div class="phs">Lägg in ett foto av ditt hus eller rum och börja skissa i perspektiv!</div>
+      <button class="phb" onclick="document.getElementById('fi').click()">Välj bakgrundsbild</button>
+    </div>
+    <div id="pbanner"></div>
+  </div>
+
+  <div id="rp">
+    <div class="pt" style="justify-content:center">Perspektiv & Mått</div>
+
+    <!-- Perspective -->
+    <div class="rs">
+      <div class="rl">Perspektivgitter</div>
+      <div style="font-size:10px;color:var(--text3);line-height:1.55;margin-bottom:10px">
+        Rita 4 referenslinjer längs kända kanter i bilden. Appen räknar ut flyktpunkterna och bygger ett perspektivgitter.
+      </div>
+
+      <div style="font-size:10px;font-weight:600;color:var(--vp1);margin-bottom:5px;display:flex;align-items:center;gap:5px">
+        <span style="width:8px;height:8px;border-radius:50%;background:var(--vp1);display:inline-block"></span>HORISONTELLA LINJER
+      </div>
+      <button class="rb" id="h1btn" onclick="startRef('h1')" style="margin-bottom:3px">📐 Rita övre linje (tak / taklist)</button>
+      <button class="rb" id="h2btn" onclick="startRef('h2')">📐 Rita undre linje (golv / sockel)</button>
+
+      <div style="font-size:10px;font-weight:600;color:var(--vp2);margin:8px 0 5px;display:flex;align-items:center;gap:5px">
+        <span style="width:8px;height:8px;border-radius:50%;background:var(--vp2);display:inline-block"></span>LODRÄTA LINJER
+      </div>
+      <button class="rb" id="v1btn" onclick="startRef('v1')" style="margin-bottom:3px">📐 Rita vänster linje</button>
+      <button class="rb" id="v2btn" onclick="startRef('v2')">📐 Rita höger linje</button>
+
+      <button class="rb pri" onclick="buildGrid()" style="margin-top:10px">⚡ Beräkna perspektivgitter</button>
+      <button class="rb" onclick="clearPersp()" style="margin-top:3px">Rensa perspektiv</button>
+
+      <div id="vp1b" class="vp-badge" style="display:none">
+        <div class="vp-dot" style="background:var(--vp1)"></div>
+        <span class="vp-info" id="vp1i">VP-H –</span>
+      </div>
+      <div id="vp2b" class="vp-badge" style="display:none">
+        <div class="vp-dot" style="background:var(--vp2)"></div>
+        <span class="vp-info" id="vp2i">VP-V –</span>
+      </div>
+
+      <div class="rrow" style="margin-top:10px">
+        <label>Antal linjer</label>
+        <input type="number" class="ri rsm" id="gdens" value="14" min="4" max="50">
+      </div>
+      <button class="rb" onclick="buildGrid()">Uppdatera gitter</button>
+    </div>
+
+    <!-- Scale -->
+    <div class="rs">
+      <div class="rl">Skala</div>
+      <input type="number" class="ri" id="refcm" placeholder="Verkligt mått (cm)" value="200" min="1" style="margin-bottom:5px">
+      <button class="rb pri" onclick="startCalib()">📏 Rita referenslinje</button>
+      <div id="scdisp" style="font-family:'Syne Mono',monospace;font-size:11px;color:var(--accent2);background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:5px 9px;text-align:center;margin-top:6px">Ingen skala</div>
+    </div>
+
+    <!-- Flat grid -->
+    <div class="rs">
+      <div class="rl">Platt rutnät</div>
+      <div class="rrow">
+        <label>Rutstorlek (cm)</label>
+        <input type="number" class="ri rsm" id="gcm" value="50" min="5">
+      </div>
+      <button class="rb" onclick="applyFlatGrid()">Uppdatera</button>
+    </div>
+
+    <!-- Measures -->
+    <div class="rs">
+      <div class="rl">Måttlinjer</div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:6px">Välj Måttlinje-verktyget och rita på bilden.</div>
+      <div class="ml" id="mlist"><div style="font-size:10px;color:var(--text3);text-align:center;padding:6px">Inga mått</div></div>
+      <button class="rb" onclick="clearMeasures()" style="margin-top:5px">Rensa mått</button>
+    </div>
+
+    <div class="rs">
+      <div class="rl">Markör</div>
+      <div id="cpos">–</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- Text modal -->
+<div class="mo" id="tmod">
+  <div class="mbox">
+    <h3>Lägg till text</h3>
+    <div class="mdr"><label>Text</label><input type="text" class="ri" id="tinp" placeholder="Din text..."></div>
+    <div class="mdr"><label>Storlek</label><input type="number" class="ri" id="tsz" value="20" min="8" max="120"></div>
+    <div class="mdb">
+      <button onclick="closeText()">Avbryt</button>
+      <button class="mc" onclick="placeText()">Placera</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const W=1366,H=900;
+const bgC=document.getElementById('bg-c'),pgC=document.getElementById('persp-c'),
+      grC=document.getElementById('grid-c'),drC=document.getElementById('draw-c'),
+      pvC=document.getElementById('prev-c'),msC=document.getElementById('meas-c');
+const bgX=bgC.getContext('2d'),pgX=pgC.getContext('2d'),grX=grC.getContext('2d'),
+      drX=drC.getContext('2d'),pvX=pvC.getContext('2d'),msX=msC.getContext('2d');
+
+function initC(){
+  [bgC,pgC,grC,drC,pvC,msC].forEach(c=>{c.width=W;c.height=H});
+  document.getElementById('cw').style.width=W+'px';
+  document.getElementById('cw').style.height=H+'px';
+  fit();
+}
+function fit(){
+  const a=document.getElementById('ca');
+  const s=Math.min((a.clientWidth-20)/W,(a.clientHeight-20)/H,1);
+  document.getElementById('cw').style.transform=`translate(-50%,-50%) scale(${s})`;
+}
+window.addEventListener('resize',fit);
+
+// STATE
+let tool='pen',color='#5cc8ff',sz=3,opacity=1;
+let drawing=false,sx=0,sy=0,lx=0,ly=0;
+let scale={pxPerCm:null},gridCm=50,gridOn=false;
+let measures=[],textPend=null;
+let isCalib=false,calibSt=null;
+let refLines={h1:null,h2:null,v1:null,v2:null};
+let defLine=null,defSt=null;
+let vpH=null,vpV=null,gridBuilt=false;
+let layers=[],activeIdx=0,undoSt=[],redoSt=[];
+
+// LAYERS
+function addLayer(name){
+  const i=layers.length,oc=document.createElement('canvas');
+  oc.width=W;oc.height=H;
+  layers.push({name:name||`Lager ${i+1}`,canvas:oc,visible:true});
+  undoSt.push([]);redoSt.push([]);
+  activeIdx=i;renderLayers();renderLL();
+}
+function renderLayers(){drX.clearRect(0,0,W,H);layers.forEach(l=>{if(l.visible)drX.drawImage(l.canvas,0,0)})}
+function gCtx(){if(!layers.length)addLayer();return layers[activeIdx].canvas.getContext('2d')}
+function saveU(){
+  const d=layers[activeIdx].canvas.toDataURL();
+  undoSt[activeIdx].push(d);if(undoSt[activeIdx].length>40)undoSt[activeIdx].shift();
+  redoSt[activeIdx]=[];thumb(activeIdx);
+}
+function loadDU(canvas,url,cb){const i=new Image();i.onload=()=>{const x=canvas.getContext('2d');x.clearRect(0,0,W,H);x.drawImage(i,0,0);if(cb)cb()};i.src=url}
+function undo(){
+  if(!undoSt[activeIdx]||!undoSt[activeIdx].length)return;
+  redoSt[activeIdx].push(layers[activeIdx].canvas.toDataURL());
+  loadDU(layers[activeIdx].canvas,undoSt[activeIdx].pop(),()=>{renderLayers();thumb(activeIdx)});
+}
+function redo(){
+  if(!redoSt[activeIdx]||!redoSt[activeIdx].length)return;
+  undoSt[activeIdx].push(layers[activeIdx].canvas.toDataURL());
+  loadDU(layers[activeIdx].canvas,redoSt[activeIdx].pop(),()=>{renderLayers();thumb(activeIdx)});
+}
+function clearLayer(){if(!layers.length)return;saveU();gCtx().clearRect(0,0,W,H);renderLayers();thumb(activeIdx)}
+function thumb(i){const t=document.getElementById(`lt${i}`);if(!t)return;const x=t.getContext('2d');x.clearRect(0,0,60,45);x.drawImage(layers[i].canvas,0,0,W,H,0,0,60,45)}
+function renderLL(){
+  const el=document.getElementById('ll');el.innerHTML='';
+  for(let i=layers.length-1;i>=0;i--){
+    const l=layers[i],d=document.createElement('div');
+    d.className='li'+(i===activeIdx?' on':'');
+    d.innerHTML=`<div class="lthumb"><canvas id="lt${i}" width="60" height="45"></canvas></div>
+      <div class="lname" contenteditable="true" onblur="layers[${i}].name=this.textContent">${l.name}</div>
+      <div class="la">
+        <button class="lb ${l.visible?'vison':''}" onclick="togVis(${i})">${l.visible?'👁':'🚫'}</button>
+        <button class="lb" onclick="delL(${i})">🗑</button>
+      </div>`;
+    d.addEventListener('click',e=>{if(e.target.contentEditable!=='true'&&!e.target.closest('.lb')){activeIdx=i;renderLL()}});
+    el.appendChild(d);thumb(i);
+  }
+}
+function togVis(i){layers[i].visible=!layers[i].visible;renderLayers();renderLL()}
+function delL(i){
+  if(layers.length<=1){toast('Minst ett lager krävs');return}
+  layers.splice(i,1);undoSt.splice(i,1);redoSt.splice(i,1);
+  activeIdx=Math.min(activeIdx,layers.length-1);renderLayers();renderLL();
+}
+
+// PERSPECTIVE
+function lineIntersect(a,b){
+  const d1x=a.x2-a.x1,d1y=a.y2-a.y1,d2x=b.x2-b.x1,d2y=b.y2-b.y1;
+  const den=d1x*d2y-d1y*d2x;
+  if(Math.abs(den)<0.001)return null;
+  const t=((b.x1-a.x1)*d2y-(b.y1-a.y1)*d2x)/den;
+  return{x:a.x1+t*d1x,y:a.y1+t*d1y};
+}
+function extLine(x1,y1,x2,y2){
+  const dx=x2-x1,dy=y2-y1;
+  if(Math.abs(dx)<0.001&&Math.abs(dy)<0.001)return[{x:x1,y:y1},{x:x2,y:y2}];
+  const ts=[];
+  if(Math.abs(dx)>0.001){ts.push(-x1/dx);ts.push((W-x1)/dx)}
+  if(Math.abs(dy)>0.001){ts.push(-y1/dy);ts.push((H-y1)/dy)}
+  ts.sort((a,b)=>a-b);
+  const pts=ts.map(t=>({x:x1+t*dx,y:y1+t*dy})).filter(p=>p.x>=-400&&p.x<=W+400&&p.y>=-400&&p.y<=H+400);
+  return pts.length>=2?[pts[0],pts[pts.length-1]]:[{x:x1,y:y1},{x:x2,y:y2}];
+}
+
+function startRef(which){
+  defLine=which;defSt=null;
+  const labels={h1:'Rita längs taklisten / övre kanten',h2:'Rita längs golvet / nedre kanten',v1:'Rita längs vänster lodrätt kant',v2:'Rita längs höger lodrätt kant'};
+  const pb=document.getElementById('pbanner');pb.textContent=labels[which];pb.style.display='block';
+  ['h1btn','h2btn','v1btn','v2btn'].forEach(id=>document.getElementById(id).classList.remove('act'));
+  document.getElementById(which+'btn').classList.add('act');
+  toast('Rita referenslinjen på bilden');
+}
+
+function finishRef(x2,y2){
+  if(!defSt)return;
+  refLines[defLine]={x1:defSt.x,y1:defSt.y,x2,y2};
+  const labels={h1:'✅ Övre linje klar',h2:'✅ Undre linje klar',v1:'✅ Vänster linje klar',v2:'✅ Höger linje klar'};
+  document.getElementById(defLine+'btn').textContent=labels[defLine];
+  document.getElementById(defLine+'btn').classList.remove('act');
+  document.getElementById('pbanner').style.display='none';
+  defLine=null;defSt=null;
+  drawRefLines();toast('Referenslinje satt!');
+}
+
+function drawRefLines(){
+  pgX.clearRect(0,0,W,H);
+  const entries=[['h1','rgba(255,112,67,0.55)'],['h2','rgba(255,112,67,0.55)'],
+                 ['v1','rgba(171,71,188,0.55)'],['v2','rgba(171,71,188,0.55)']];
+  entries.forEach(([k,c])=>{
+    const l=refLines[k];if(!l)return;
+    const pts=extLine(l.x1,l.y1,l.x2,l.y2);
+    pgX.save();pgX.strokeStyle=c;pgX.lineWidth=1.5;pgX.setLineDash([6,4]);
+    pgX.beginPath();pgX.moveTo(pts[0].x,pts[0].y);pgX.lineTo(pts[1].x,pts[1].y);pgX.stroke();
+    pgX.setLineDash([]);pgX.fillStyle=c;
+    [l.x1,l.x2].forEach((x,i)=>{const y=i===0?l.y1:l.y2;pgX.beginPath();pgX.arc(x,y,5,0,Math.PI*2);pgX.fill()});
+    pgX.restore();
+  });
+  if(gridBuilt)buildGrid(false);
+}
+
+function buildGrid(notify=true){
+  const {h1,h2,v1,v2}=refLines;
+  let ok=false;
+  if(h1&&h2){vpH=lineIntersect(h1,h2);if(vpH){document.getElementById('vp1b').style.display='flex';document.getElementById('vp1i').textContent=`VP-H: ${Math.round(vpH.x)}, ${Math.round(vpH.y)}`;ok=true}}
+  if(v1&&v2){vpV=lineIntersect(v1,v2);if(vpV){document.getElementById('vp2b').style.display='flex';document.getElementById('vp2i').textContent=`VP-V: ${Math.round(vpV.x)}, ${Math.round(vpV.y)}`;ok=true}}
+  if(!ok){if(notify)toast('Rita minst 2 parallella referenslinjer');return}
+  gridBuilt=true;
+  const dens=parseInt(document.getElementById('gdens').value)||14;
+  pgX.clearRect(0,0,W,H);
+  drawRefLines();
+  if(vpH&&h1&&h2)drawVPFam(pgX,vpH,h1,h2,dens,'rgba(255,112,67,0.2)');
+  else if(h1&&h2)drawParFam(pgX,h1,h2,dens,'rgba(255,112,67,0.2)');
+  if(vpV&&v1&&v2)drawVPFam(pgX,vpV,v1,v2,dens,'rgba(171,71,188,0.2)');
+  else if(v1&&v2)drawParFam(pgX,v1,v2,dens,'rgba(171,71,188,0.2)');
+  if(notify)toast('✅ Perspektivgitter klart!');
+}
+
+function drawVPFam(ctx,vp,lA,lB,n,col){
+  const pA=extLine(lA.x1,lA.y1,lA.x2,lA.y2),pB=extLine(lB.x1,lB.y1,lB.x2,lB.y2);
+  ctx.save();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([]);
+  for(let i=0;i<=n;i++){
+    const t=i/n;
+    const ax=pA[0].x+(pA[1].x-pA[0].x)*t,ay=pA[0].y+(pA[1].y-pA[0].y)*t;
+    const bx=pB[0].x+(pB[1].x-pB[0].x)*t,by=pB[0].y+(pB[1].y-pB[0].y)*t;
+    const mx=(ax+bx)/2,my=(ay+by)/2;
+    const pts=extLine(vp.x,vp.y,mx,my);
+    ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);ctx.lineTo(pts[1].x,pts[1].y);ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawParFam(ctx,lA,lB,n,col){
+  const pA=extLine(lA.x1,lA.y1,lA.x2,lA.y2),pB=extLine(lB.x1,lB.y1,lB.x2,lB.y2);
+  ctx.save();ctx.strokeStyle=col;ctx.lineWidth=1;
+  for(let i=0;i<=n;i++){
+    const t=i/n;
+    ctx.beginPath();
+    ctx.moveTo(pA[0].x+(pB[0].x-pA[0].x)*t,pA[0].y+(pB[0].y-pA[0].y)*t);
+    ctx.lineTo(pA[1].x+(pB[1].x-pA[1].x)*t,pA[1].y+(pB[1].y-pA[1].y)*t);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function clearPersp(){
+  refLines={h1:null,h2:null,v1:null,v2:null};vpH=null;vpV=null;gridBuilt=false;
+  pgX.clearRect(0,0,W,H);
+  const lbs={h1:'📐 Rita övre linje (tak / taklist)',h2:'📐 Rita undre linje (golv / sockel)',v1:'📐 Rita vänster linje',v2:'📐 Rita höger linje'};
+  Object.entries(lbs).forEach(([k,v])=>{const b=document.getElementById(k+'btn');b.textContent=v;b.classList.remove('act')});
+  document.getElementById('vp1b').style.display='none';
+  document.getElementById('vp2b').style.display='none';
+  toast('Perspektiv rensat');
+}
+
+// FLAT GRID
+function toggleGrid(){gridOn=!gridOn;document.getElementById('gbtn').classList.toggle('on',gridOn);drawFlatGrid()}
+function applyFlatGrid(){gridCm=parseFloat(document.getElementById('gcm').value)||50;if(gridOn)drawFlatGrid()}
+function drawFlatGrid(){
+  grX.clearRect(0,0,W,H);if(!gridOn)return;
+  const step=scale.pxPerCm?scale.pxPerCm*gridCm:60;
+  grX.save();grX.strokeStyle='rgba(92,200,255,0.07)';grX.lineWidth=1;
+  for(let x=0;x<=W;x+=step){grX.beginPath();grX.moveTo(x,0);grX.lineTo(x,H);grX.stroke()}
+  for(let y=0;y<=H;y+=step){grX.beginPath();grX.moveTo(0,y);grX.lineTo(W,y);grX.stroke()}
+  if(scale.pxPerCm){
+    grX.fillStyle='rgba(92,200,255,0.28)';grX.font='9px monospace';
+    for(let x=step;x<W;x+=step)grX.fillText(`${Math.round(x/scale.pxPerCm)}cm`,x+2,10);
+    for(let y=step;y<H;y+=step)grX.fillText(`${Math.round(y/scale.pxPerCm)}cm`,2,y-2);
+  }
+  grX.restore();
+}
+
+// CALIBRATION
+function startCalib(){isCalib=true;calibSt=null;toast('Rita längs en känd sträcka på bilden')}
+function finishCalib(x2,y2){
+  const dx=x2-calibSt.x,dy=y2-calibSt.y,len=Math.sqrt(dx*dx+dy*dy);
+  scale.pxPerCm=len/(parseFloat(document.getElementById('refcm').value)||100);
+  isCalib=false;calibSt=null;pvX.clearRect(0,0,W,H);
+  document.getElementById('scdisp').textContent=`1 cm = ${scale.pxPerCm.toFixed(2)} px`;
+  drawFlatGrid();toast('✅ Skala kalibrerad!');
+}
+
+// POINTER
+function gPos(e){
+  const r=drC.getBoundingClientRect(),sx2=W/r.width,sy2=H/r.height;
+  const cx=e.touches?e.touches[0].clientX:e.clientX,cy=e.touches?e.touches[0].clientY:e.clientY;
+  return{x:(cx-r.left)*sx2,y:(cy-r.top)*sy2};
+}
+function pres(e){return e.pointerType==='pen'&&e.pressure>0?e.pressure:1}
+
+drC.addEventListener('pointerdown',e=>{
+  e.preventDefault();const p=gPos(e);
+  if(!layers.length)addLayer();
+  if(isCalib){calibSt=p;return}
+  if(defLine){defSt=p;return}
+  if(tool==='text'){textPend=p;openText();return}
+  drawing=true;sx=p.x;sy=p.y;lx=p.x;ly=p.y;
+  if(tool==='pen'||tool==='eraser'){
+    saveU();const ctx=gCtx();ctx.save();
+    ctx.globalCompositeOperation=tool==='eraser'?'destination-out':'source-over';
+    if(tool==='pen')ctx.globalAlpha=opacity;
+    ctx.strokeStyle=color;ctx.lineWidth=sz*pres(e);ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.restore();
+  }
+});
+
+drC.addEventListener('pointermove',e=>{
+  e.preventDefault();const p=gPos(e);
+  let info=`X:${Math.round(p.x)} Y:${Math.round(p.y)}`;
+  if(scale.pxPerCm)info+=`\n${(p.x/scale.pxPerCm*100|0)}cm / ${(p.y/scale.pxPerCm*100|0)}cm`;
+  document.getElementById('cpos').textContent=info;
+
+  if(isCalib&&calibSt){
+    pvX.clearRect(0,0,W,H);pvX.save();pvX.strokeStyle='#ffcf72';pvX.lineWidth=2;pvX.setLineDash([5,4]);
+    pvX.beginPath();pvX.moveTo(calibSt.x,calibSt.y);pvX.lineTo(p.x,p.y);pvX.stroke();pvX.restore();return;
+  }
+  if(defLine&&defSt){
+    pvX.clearRect(0,0,W,H);
+    const c=['h1','h2'].includes(defLine)?'rgba(255,112,67,0.85)':'rgba(171,71,188,0.85)';
+    pvX.save();pvX.strokeStyle=c;pvX.lineWidth=2;pvX.setLineDash([6,4]);
+    pvX.beginPath();pvX.moveTo(defSt.x,defSt.y);pvX.lineTo(p.x,p.y);pvX.stroke();
+    pvX.setLineDash([]);pvX.fillStyle=c;pvX.beginPath();pvX.arc(defSt.x,defSt.y,5,0,Math.PI*2);pvX.fill();
+    pvX.restore();return;
+  }
+  if(!drawing)return;
+
+  if(tool==='pen'||tool==='eraser'){
+    const ctx=gCtx();ctx.save();
+    ctx.globalCompositeOperation=tool==='eraser'?'destination-out':'source-over';
+    if(tool==='pen')ctx.globalAlpha=opacity;
+    ctx.strokeStyle=color;ctx.lineWidth=sz*pres(e);ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.restore();
+    lx=p.x;ly=p.y;renderLayers();
+  } else {
+    pvX.clearRect(0,0,W,H);pvX.save();pvX.globalAlpha=opacity;pvX.strokeStyle=color;pvX.lineWidth=sz;pvX.lineCap='round';
+    if(tool==='line'){pvX.beginPath();pvX.moveTo(sx,sy);pvX.lineTo(p.x,p.y);pvX.stroke();distLbl(pvX,sx,sy,p.x,p.y,color)}
+    else if(tool==='rect'){pvX.strokeRect(sx,sy,p.x-sx,p.y-sy);distLbl(pvX,sx,sy,p.x,sy,color);distLbl(pvX,p.x,sy,p.x,p.y,color)}
+    else if(tool==='circle'){const rx=Math.abs(p.x-sx)/2,ry=Math.abs(p.y-sy)/2;pvX.beginPath();pvX.ellipse((sx+p.x)/2,(sy+p.y)/2,rx,ry,0,0,Math.PI*2);pvX.stroke()}
+    else if(tool==='measure')measLine(pvX,sx,sy,p.x,p.y,'#ffcf72');
+    pvX.restore();
+  }
+});
+
+drC.addEventListener('pointerup',e=>{
+  e.preventDefault();const p=gPos(e);
+  if(isCalib&&calibSt){finishCalib(p.x,p.y);return}
+  if(defLine&&defSt){finishRef(p.x,p.y);pvX.clearRect(0,0,W,H);return}
+  if(!drawing)return;
+  drawing=false;pvX.clearRect(0,0,W,H);
+  const ctx=gCtx();
+  if(tool==='line'){
+    saveU();ctx.save();ctx.globalAlpha=opacity;ctx.strokeStyle=color;ctx.lineWidth=sz;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(p.x,p.y);ctx.stroke();
+    distLbl(ctx,sx,sy,p.x,p.y,color);ctx.restore();renderLayers();thumb(activeIdx);
+  } else if(tool==='rect'){
+    saveU();ctx.save();ctx.globalAlpha=opacity;ctx.strokeStyle=color;ctx.lineWidth=sz;
+    ctx.strokeRect(sx,sy,p.x-sx,p.y-sy);
+    distLbl(ctx,sx,sy,p.x,sy,color);distLbl(ctx,p.x,sy,p.x,p.y,color);
+    ctx.restore();renderLayers();thumb(activeIdx);
+  } else if(tool==='circle'){
+    saveU();ctx.save();ctx.globalAlpha=opacity;ctx.strokeStyle=color;ctx.lineWidth=sz;
+    const rx=Math.abs(p.x-sx)/2,ry=Math.abs(p.y-sy)/2;
+    ctx.beginPath();ctx.ellipse((sx+p.x)/2,(sy+p.y)/2,rx,ry,0,0,Math.PI*2);ctx.stroke();
+    ctx.restore();renderLayers();thumb(activeIdx);
+  } else if(tool==='measure'){
+    const dx=p.x-sx,dy=p.y-sy,len=Math.sqrt(dx*dx+dy*dy);
+    measures.push({x1:sx,y1:sy,x2:p.x,y2:p.y,cm:scale.pxPerCm?len/scale.pxPerCm:null});
+    renderMeas();updMeasList();
+  } else if(tool==='pen'||tool==='eraser')thumb(activeIdx);
+});
+drC.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+drC.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
+// MEASURE
+function fmtL(px){
+  if(!scale.pxPerCm)return`${Math.round(px)}px`;
+  const c=px/scale.pxPerCm;return c>=100?`${(c/100).toFixed(2)}m`:`${c.toFixed(0)}cm`;
+}
+function distLbl(ctx,x1,y1,x2,y2,col){
+  const dx=x2-x1,dy=y2-y1,len=Math.sqrt(dx*dx+dy*dy);if(len<8)return;
+  const lbl=fmtL(len),mx=(x1+x2)/2,my=(y1+y2)/2;
+  ctx.save();ctx.font='bold 12px DM Sans,sans-serif';
+  const tw=ctx.measureText(lbl).width;
+  ctx.fillStyle='rgba(10,12,14,0.72)';ctx.fillRect(mx-tw/2-5,my-14,tw+10,19);
+  ctx.fillStyle=col||'#fff';ctx.fillText(lbl,mx-tw/2,my);ctx.restore();
+}
+function measLine(ctx,x1,y1,x2,y2,col){
+  const dx=x2-x1,dy=y2-y1,len=Math.sqrt(dx*dx+dy*dy);if(len<4)return;
+  const nx=dy/len,ny=-dx/len,tk=10,aw=10,ang=Math.atan2(dy,dx);
+  ctx.save();ctx.strokeStyle=col;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  [[x1,y1],[x2,y2]].forEach(([px,py])=>{ctx.beginPath();ctx.moveTo(px+nx*tk,py+ny*tk);ctx.lineTo(px-nx*tk,py-ny*tk);ctx.stroke()});
+  [[x1,y1,1],[x2,y2,-1]].forEach(([px,py,d])=>{
+    ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+d*aw*Math.cos(ang+0.4),py+d*aw*Math.sin(ang+0.4));
+    ctx.moveTo(px,py);ctx.lineTo(px+d*aw*Math.cos(ang-0.4),py+d*aw*Math.sin(ang-0.4));ctx.stroke();
+  });
+  distLbl(ctx,x1,y1,x2,y2,col);ctx.restore();
+}
+function renderMeas(){msX.clearRect(0,0,W,H);measures.forEach(m=>measLine(msX,m.x1,m.y1,m.x2,m.y2,'#ffcf72'))}
+function updMeasList(){
+  const el=document.getElementById('mlist');
+  if(!measures.length){el.innerHTML='<div style="font-size:10px;color:var(--text3);text-align:center;padding:6px">Inga mått</div>';return}
+  el.innerHTML='';
+  measures.forEach((m,i)=>{
+    const dx=m.x2-m.x1,dy=m.y2-m.y1,len=Math.sqrt(dx*dx+dy*dy);
+    const d=document.createElement('div');d.className='mi';
+    d.innerHTML=`<span>Mått ${i+1}</span><span class="mv">${fmtL(len)}</span><button class="md2" onclick="delM(${i})">×</button>`;
+    el.appendChild(d);
+  });
+}
+function delM(i){measures.splice(i,1);renderMeas();updMeasList()}
+function clearMeasures(){measures=[];renderMeas();updMeasList()}
+
+// TEXT
+function openText(){document.getElementById('tmod').classList.add('open');setTimeout(()=>document.getElementById('tinp').focus(),100)}
+function closeText(){document.getElementById('tmod').classList.remove('open');textPend=null}
+function placeText(){
+  const txt=document.getElementById('tinp').value.trim(),fsz=parseInt(document.getElementById('tsz').value)||20;
+  if(!txt||!textPend){closeText();return}
+  saveU();const ctx=gCtx();ctx.save();ctx.globalAlpha=opacity;ctx.fillStyle=color;
+  ctx.font=`${fsz}px DM Sans,sans-serif`;ctx.fillText(txt,textPend.x,textPend.y);
+  ctx.restore();renderLayers();thumb(activeIdx);
+  document.getElementById('tinp').value='';closeText();textPend=null;
+}
+
+// BACKGROUND
+document.getElementById('fi').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=ev=>{
+    const img=new Image();img.onload=()=>{
+      bgX.clearRect(0,0,W,H);
+      const ratio=Math.min(W/img.width,H/img.height),dw=img.width*ratio,dh=img.height*ratio;
+      bgX.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh);
+      document.getElementById('ph').classList.add('hid');toast('Bakgrundsbild inlagd!');
+    };img.src=ev.target.result;
+  };r.readAsDataURL(f);e.target.value='';
+});
+
+// TOOLS UI
+document.getElementById('toolbtns').addEventListener('click',e=>{
+  const b=e.target.closest('[data-tool]');if(!b)return;
+  document.querySelectorAll('#toolbtns .tb').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');tool=b.dataset.tool;drC.style.cursor=tool==='eraser'?'cell':'crosshair';
+});
+document.querySelectorAll('.sw:not(.cc)').forEach(s=>{
+  s.addEventListener('click',()=>{document.querySelectorAll('.sw').forEach(x=>x.classList.remove('on'));s.classList.add('on');color=s.dataset.color});
+});
+document.getElementById('cci').addEventListener('input',e=>{
+  color=e.target.value;document.getElementById('ccsw').style.background=color;
+  document.querySelectorAll('.sw').forEach(x=>x.classList.remove('on'));document.getElementById('ccsw').classList.add('on');
+});
+document.getElementById('szsl').addEventListener('input',e=>{sz=parseInt(e.target.value);document.getElementById('szv').textContent=sz});
+document.getElementById('opsl').addEventListener('input',e=>{opacity=parseInt(e.target.value)/100;document.getElementById('opv').textContent=parseInt(e.target.value)+'%'});
+
+// SAVE/LOAD/EXPORT
+function saveProject(){
+  const data={v:3,bg:bgC.toDataURL(),layers:layers.map(l=>({name:l.name,visible:l.visible,data:l.canvas.toDataURL()})),
+    measures,scale,gridCm,refLines,vpH,vpV,gridBuilt};
+  const bl=new Blob([JSON.stringify(data)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='renovskiss.rskiss';a.click();toast('💾 Sparat!');
+}
+document.getElementById('li').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=ev=>{
+    try{
+      const d=JSON.parse(ev.target.result);
+      if(d.bg){const i=new Image();i.onload=()=>{bgX.clearRect(0,0,W,H);bgX.drawImage(i,0,0);document.getElementById('ph').classList.add('hid')};i.src=d.bg}
+      if(d.scale)scale=d.scale;if(d.gridCm){gridCm=d.gridCm;document.getElementById('gcm').value=gridCm}
+      if(d.refLines){refLines=d.refLines;vpH=d.vpH;vpV=d.vpV;gridBuilt=d.gridBuilt||false}
+      if(scale.pxPerCm)document.getElementById('scdisp').textContent=`1 cm = ${scale.pxPerCm.toFixed(2)} px`;
+      measures=d.measures||[];renderMeas();updMeasList();
+      layers=[];undoSt=[];redoSt=[];
+      const loadL=(items,i)=>{
+        if(i>=items.length){renderLayers();renderLL();if(gridBuilt)buildGrid(false);else drawRefLines();toast('✅ Laddat!');return}
+        const it=items[i],oc=document.createElement('canvas');oc.width=W;oc.height=H;
+        const img=new Image();img.onload=()=>{oc.getContext('2d').drawImage(img,0,0);layers.push({name:it.name,canvas:oc,visible:it.visible});undoSt.push([]);redoSt.push([]);loadL(items,i+1)};
+        img.src=it.data;
+      };loadL(d.layers,0);
+    }catch{toast('❌ Kunde inte läsa filen')}
+  };r.readAsText(f);e.target.value='';
+});
+function exportImg(){
+  const ec=document.createElement('canvas');ec.width=W;ec.height=H;
+  const ex=ec.getContext('2d');ex.drawImage(bgC,0,0);ex.drawImage(pgC,0,0);
+  layers.forEach(l=>{if(l.visible)ex.drawImage(l.canvas,0,0)});ex.drawImage(msC,0,0);
+  const a=document.createElement('a');a.download='renovskiss.png';a.href=ec.toDataURL('image/png');a.click();toast('📷 Exporterad!');
+}
+
+// KEYBOARD
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.contentEditable==='true')return;
+  if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.shiftKey?redo():undo();return}
+  if(e.key==='g'){toggleGrid();return}
+  const map={p:'pen',l:'line',r:'rect',c:'circle',m:'measure',t:'text',e:'eraser'};
+  if(map[e.key])document.querySelector(`[data-tool="${map[e.key]}"]`)?.click();
+});
+
+// TOAST
+function toast(msg,dur=2800){
+  const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');
+  clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),dur);
+}
+
+// INIT
+initC();addLayer('Lager 1');
+</script>
+</body>
+</html>
